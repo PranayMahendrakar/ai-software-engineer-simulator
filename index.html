@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🤖 AI Software Engineer Simulator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:"Segoe UI",sans-serif;background:#0d1117;color:#c9d1d9;min-height:100vh;}
+header{background:linear-gradient(135deg,#161b22,#0d1117);padding:18px 40px;border-bottom:1px solid #30363d;display:flex;justify-content:space-between;align-items:center;}
+header h1{font-size:1.7rem;background:linear-gradient(90deg,#58a6ff,#3fb950);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.container{max-width:1400px;margin:0 auto;padding:24px 20px;}
+.top-bar{display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.project-input{flex:1;min-width:280px;background:#161b22;border:1px solid #30363d;color:#c9d1d9;padding:10px 14px;border-radius:8px;font-size:0.95rem;}
+.btn{padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:0.88rem;transition:all 0.2s;}
+.btn-primary{background:linear-gradient(135deg,#238636,#2ea043);color:white;}
+.btn-stop{background:#da3633;color:white;}
+.btn-outline{background:transparent;color:#58a6ff;border:1px solid #58a6ff;padding:9px 16px;}
+.main-grid{display:grid;grid-template-columns:320px 1fr;gap:16px;}
+.agents-col{display:flex;flex-direction:column;gap:12px;}
+.agent-card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;transition:all 0.3s;}
+.agent-card.processing{border-color:#58a6ff;animation:borderPulse 1.5s infinite;}
+.agent-card.done{border-color:#3fb950;}
+.agent-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.agent-name{font-weight:700;font-size:0.95rem;}
+.agent-role{font-size:0.75rem;color:#8b949e;margin-top:2px;}
+.task-item{display:flex;align-items:center;gap:8px;font-size:0.78rem;padding:3px 0;color:#8b949e;}
+.task-item.done{color:#3fb950;}.task-item.active{color:#58a6ff;}
+.task-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+.right-col{display:flex;flex-direction:column;gap:14px;}
+.code-panel{background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden;}
+.panel-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #30363d;background:#0d1117;}
+.panel-title{font-weight:600;font-size:0.9rem;}
+.file-tabs{display:flex;gap:1px;background:#0d1117;border-bottom:1px solid #30363d;}
+.file-tab{padding:8px 14px;font-size:0.78rem;cursor:pointer;color:#8b949e;border-right:1px solid #30363d;}
+.file-tab.active{color:#c9d1d9;background:#161b22;}
+.code-area{font-family:monospace;font-size:0.78rem;line-height:1.6;padding:16px;min-height:250px;max-height:300px;overflow-y:auto;white-space:pre-wrap;background:#0d1117;}
+.metrics-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+.metric{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px;text-align:center;}
+.metric-val{font-size:1.4rem;font-weight:700;color:#58a6ff;}
+.metric-lbl{font-size:0.72rem;color:#8b949e;margin-top:2px;}
+.timeline{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;}
+.tl-item{display:flex;gap:12px;padding:6px 0 6px 20px;border-left:2px solid #30363d;margin-left:10px;position:relative;}
+.tl-item::before{content:"";position:absolute;left:-5px;top:50%;transform:translateY(-50%);width:8px;height:8px;border-radius:50%;background:#30363d;}
+.tl-item.done::before{background:#3fb950;}.tl-item.active::before{background:#58a6ff;}
+.chat-area{padding:12px;max-height:180px;overflow-y:auto;}
+.msg{display:flex;gap:10px;margin-bottom:8px;}
+.msg-body{flex:1;}
+.msg-name{font-weight:600;font-size:0.8rem;}
+.msg-text{font-size:0.8rem;color:#8b949e;line-height:1.4;}
+.msg-code{font-family:monospace;background:#0d1117;padding:6px 10px;border-radius:4px;font-size:0.73rem;margin-top:4px;border-left:2px solid #58a6ff;}
+.progress-wrap{background:#0d1117;height:6px;overflow:hidden;margin:8px 16px 12px;border-radius:4px;}
+.progress-fill{height:100%;background:linear-gradient(90deg,#238636,#3fb950);border-radius:4px;transition:width 0.5s;}
+.status-bar{display:flex;padding:10px 16px;border-top:1px solid #30363d;font-size:0.75rem;color:#8b949e;}
+@keyframes borderPulse{0%,100%{box-shadow:0 0 0 0 rgba(88,166,255,0.4);}50%{box-shadow:0 0 0 4px rgba(88,166,255,0);}}
+</style>
+</head>
+<body>
+<header><div><h1>🤖 AI Software Engineer Simulator</h1><p style="color:#8b949e;font-size:0.85rem;margin-top:3px">Multi-agent AI team collaborating to build software</p></div><div style="display:flex;gap:8px"><span id="teamStatus" style="padding:4px 10px;border-radius:12px;font-size:0.75rem;font-weight:600;background:rgba(63,185,80,0.15);color:#3fb950;border:1px solid #3fb95040">Team: Ready</span></div></header>
+<div class="container">
+<div class="top-bar"><input class="project-input" id="projectInput" placeholder="Describe the project..." value="Build a REST API for a Task Management System"><button class="btn btn-primary" onclick="startProject()">🚀 Start Project</button><button class="btn btn-stop" onclick="stopProject()" id="stopBtn" style="display:none">⏹ Stop</button><button class="btn btn-outline" onclick="newProject()">+ New</button></div>
+<div class="metrics-row"><div class="metric"><div class="metric-val" id="m-files">0</div><div class="metric-lbl">Files Created</div></div><div class="metric"><div class="metric-val" id="m-lines">0</div><div class="metric-lbl">Lines of Code</div></div><div class="metric"><div class="metric-val" id="m-tests">0</div><div class="metric-lbl">Tests Written</div></div><div class="metric"><div class="metric-val" id="m-bugs">0</div><div class="metric-lbl">Bugs Fixed</div></div></div>
+<div class="main-grid"><div class="agents-col" id="agentsCol"></div><div class="right-col"><div class="code-panel"><div class="panel-header"><span class="panel-title">📄 Generated Code</span><span id="currentAgent" style="font-size:0.78rem;color:#8b949e"></span></div><div class="file-tabs" id="fileTabs"></div><div class="code-area" id="codeArea"><span style="color:#484f58">// Start a project to see AI-generated code appear here...</span></div></div>
+<div class="timeline"><div style="font-weight:600;font-size:0.9rem;margin-bottom:10px">⏱ Development Timeline</div><div id="timeline"></div></div>
+<div class="code-panel"><div class="panel-header"><span class="panel-title">💬 Agent Communication</span><span id="msgCount" style="font-size:0.75rem;color:#8b949e">0 messages</span></div><div class="progress-wrap"><div class="progress-fill" id="progressBar" style="width:0%"></div></div><div class="chat-area" id="chatArea"><div style="color:#484f58;font-size:0.82rem">No messages yet...</div></div><div class="status-bar"><span id="statusMsg">Ready to start</span><span style="margin-left:auto" id="phaseLabel">Phase: Idle</span></div></div>
+</div></div></div>
+
+<script>
+var AGENTS=[
+  {id:'architect',name:'Architect',emoji:'🏗',color:'#d2a51e',role:'System Design & Architecture',tasks:['Analyze requirements','Design system architecture','Define API contracts','Select tech stack','Create project structure']},
+  {id:'coder',name:'Coder',emoji:'💻',color:'#58a6ff',role:'Code Implementation',tasks:['Implement core modules','Write API endpoints','Create data models','Add business logic','Implement middleware']},
+  {id:'tester',name:'Tester',emoji:'🧪',color:'#3fb950',role:'Quality Assurance',tasks:['Write unit tests','Create integration tests','Run test suite','Analyze coverage','Report test results']},
+  {id:'reviewer',name:'Reviewer',emoji:'🔍',color:'#bc8cff',role:'Code Review & Optimization',tasks:['Review code quality','Check best practices','Suggest optimizations','Security audit','Approve final code']}
+];
+var MESSAGES={
+  architect:['Analyzing project requirements...','Designing microservice architecture','Defining REST API contracts','Selecting optimal tech stack','Creating scalable project structure'],
+  coder:['Implementing Express.js server','Writing task CRUD controllers','Adding JWT auth middleware','Creating database models','Implementing error handling'],
+  tester:['Setting up Jest test environment','Writing unit tests for controllers','Creating integration test suite','Running 47 test cases...','Coverage: 87% - All critical paths covered'],
+  reviewer:['Starting comprehensive code review...','Checking SOLID principles','Running static analysis (ESLint)','Security vulnerability scan...','APPROVED with 4 suggestions']
+};
+var CODE_FILES={
+  architect:[{file:'architecture.md',code:'# System Architecture
+## Task Management API
+
+### Tech Stack
+- Runtime: Node.js v18
+- Framework: Express.js
+- Database: PostgreSQL
+- Auth: JWT + OAuth2
+- Testing: Jest
+
+### Endpoints
+POST /api/auth/login
+POST /api/auth/register
+GET  /api/tasks
+POST /api/tasks
+GET  /api/tasks/:id
+PUT  /api/tasks/:id
+DEL  /api/tasks/:id'}],
+  coder:[{file:'app.js',code:"const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const taskRoutes = require('./routes/tasks');
+const authRoutes = require('./routes/auth');
+
+const app = express();
+app.use(helmet());
+app.use(cors());
+app.use(express.json());
+app.use('/api/auth', authRoutes);
+app.use('/api/tasks', taskRoutes);
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log('Server on port ' + PORT));
+module.exports = app;"},
+    {file:'taskController.js',code:"const Task = require('../models/Task');
+
+exports.getTasks = async (req, res) => {
+  try {
+    const tasks = await Task.find({userId: req.user.id}).sort({createdAt:-1});
+    res.json({ tasks, total: tasks.length });
+  } catch(err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+exports.createTask = async (req, res) => {
+  try {
+    const task = new Task({...req.body, userId: req.user.id});
+    await task.save();
+    res.status(201).json({ task });
+  } catch(err) {
+    res.status(500).json({ error: err.message });
+  }
+};"}],
+  tester:[{file:'task.test.js',code:"const request = require('supertest');
+const app = require('../src/app');
+
+let token, taskId;
+
+beforeAll(async () => {
+  const res = await request(app)
+    .post('/api/auth/login')
+    .send({ email: 'test@test.com', password: 'Test@1234' });
+  token = res.body.token;
+});
+
+describe('Task API Tests', () => {
+  test('POST /api/tasks - Create', async () => {
+    const res = await request(app)
+      .post('/api/tasks')
+      .set('Authorization', 'Bearer ' + token)
+      .send({title:'Write tests', priority:'high'});
+    expect(res.statusCode).toBe(201);
+    taskId = res.body.task._id;
+  });
+
+  test('GET /api/tasks - List', async () => {
+    const res = await request(app)
+      .get('/api/tasks')
+      .set('Authorization', 'Bearer ' + token);
+    expect(res.statusCode).toBe(200);
+    expect(Array.isArray(res.body.tasks)).toBe(true);
+  });
+
+  test('DELETE /api/tasks/:id', async () => {
+    const res = await request(app)
+      .delete('/api/tasks/' + taskId)
+      .set('Authorization', 'Bearer ' + token);
+    expect(res.statusCode).toBe(200);
+  });
+});"}],
+  reviewer:[{file:'review-report.md',code:'# Code Review Report
+## Project: Task Management API
+
+### Approved Patterns
+- Proper async/await error handling
+- Input validation
+- JWT authentication
+- Separation of concerns (MVC)
+
+### Suggestions
+1. Add rate limiting
+2. Use compression middleware
+3. Add request logging
+4. Implement refresh tokens
+
+### Security Audit
+- Helmet.js configured
+- CORS restricted
+- Passwords hashed (bcrypt)
+- No sensitive data in logs
+
+### Metrics
+- Maintainability: A (92/100)
+- Test Coverage: 87%
+- Complexity: Low
+
+### Final: APPROVED'}]
+};
+
+var running=false,msgCount=0,fileCount=0,lineCount=0,testCount=0,bugCount=0,files={},phases=['architect','coder','tester','reviewer'];
+
+function renderAgents(){
+  var col=document.getElementById('agentsCol');col.innerHTML='';
+  AGENTS.forEach(function(a){
+    var div=document.createElement('div');div.className='agent-card';div.id='card-'+a.id;
+    var tasksHtml=a.tasks.map(function(t,i){return '<div class="task-item" id="t-'+a.id+'-'+i+'"><div class="task-dot"></div><span>'+t+'</span></div>';}).join('');
+    div.innerHTML='<div class="agent-header"><div><div class="agent-name">'+a.emoji+' '+a.name+'</div><div class="agent-role">'+a.role+'</div></div><div style="font-size:1.5rem">'+a.emoji+'</div></div><div>'+tasksHtml+'</div>';
+    col.appendChild(div);
+  });
+}
+
+function setTask(agentId,idx,state){
+  var el=document.getElementById('t-'+agentId+'-'+idx);
+  if(el)el.className='task-item '+(state||'');
+}
+
+function addMsg(agentId,text,isCode){
+  msgCount++;document.getElementById('msgCount').textContent=msgCount+' messages';
+  var a=AGENTS.find(function(x){return x.id===agentId;});
+  var div=document.createElement('div');div.className='msg';
+  var body='<div class="msg-body"><div style="display:flex;gap:8px;align-items:center;margin-bottom:3px"><span class="msg-name" style="color:'+a.color+'">'+a.emoji+' '+a.name+'</span><span style="font-size:0.7rem;color:#484f58">'+new Date().toLocaleTimeString()+'</span></div>';
+  body+=isCode?'<div class="msg-code">'+text+'</div>':'<div class="msg-text">'+text+'</div>';
+  body+='</div>';
+  div.innerHTML=body;
+  var ca=document.getElementById('chatArea');ca.insertBefore(div,ca.firstChild);
+}
+
+function addTimeline(agentId,msg,state){
+  var a=AGENTS.find(function(x){return x.id===agentId;});
+  var div=document.createElement('div');div.className='tl-item '+(state||'');
+  div.innerHTML='<span style="font-size:0.75rem;font-weight:600;color:'+a.color+';min-width:80px">'+a.emoji+' '+a.name+'</span><span style="font-size:0.78rem;color:#8b949e;flex:1">'+msg+'</span><span style="font-size:0.7rem;color:#484f58">'+new Date().toLocaleTimeString()+'</span>';
+  document.getElementById('timeline').prepend(div);
+}
+
+function setCode(fname,code,agentId){
+  files[fname]=code;
+  var tabs=document.getElementById('fileTabs');tabs.innerHTML='';
+  Object.keys(files).forEach(function(f){
+    var tab=document.createElement('div');tab.className='file-tab'+(f===fname?' active':'');tab.textContent=f;
+    (function(fn){tab.onclick=function(){showFile(fn);};})(f);
+    tabs.appendChild(tab);
+  });
+  showFile(fname);fileCount++;lineCount+=code.split('\n').length;
+  document.getElementById('m-files').textContent=fileCount;document.getElementById('m-lines').textContent=lineCount;
+  var a=AGENTS.find(function(x){return x.id===agentId;});
+  if(a)document.getElementById('currentAgent').textContent='by '+a.emoji+' '+a.name;
+}
+
+function showFile(fname){
+  var code=files[fname]||'';
+  var area=document.getElementById('codeArea');
+  area.innerHTML=code.split('\n').map(function(l,i){return '<div style="display:flex;gap:16px"><span style="color:#484f58;min-width:28px;text-align:right">'+(i+1)+'</span><span>'+l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span></div>';}).join('');
+}
+
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+async function runPhase(phaseIdx){
+  var agentId=phases[phaseIdx];
+  var a=AGENTS.find(function(x){return x.id===agentId;});
+  var msgs=MESSAGES[agentId];var codeFiles=CODE_FILES[agentId];
+  document.getElementById('card-'+agentId).className='agent-card processing';
+  document.getElementById('statusMsg').textContent=a.name+' is working...';
+  document.getElementById('phaseLabel').textContent='Phase: '+a.name;
+  addTimeline(agentId,'Started: '+a.role,'active');
+  for(var i=0;i<msgs.length&&running;i++){
+    setTask(agentId,i,'active');addMsg(agentId,msgs[i]);
+    if(agentId==='tester'){testCount+=Math.floor(Math.random()*5+2);document.getElementById('m-tests').textContent=testCount;}
+    if(agentId==='reviewer'){bugCount+=Math.floor(Math.random()*2+1);document.getElementById('m-bugs').textContent=bugCount;}
+    document.getElementById('progressBar').style.width=(phaseIdx*25+i/msgs.length*25)+'%';
+    await sleep(900+Math.random()*500);
+    setTask(agentId,i,'done');
+  }
+  if(running&&codeFiles){
+    for(var j=0;j<codeFiles.length;j++){
+      if(!running)break;
+      setCode(codeFiles[j].file,codeFiles[j].code,agentId);
+      addMsg(agentId,'Created: '+codeFiles[j].file,true);
+      await sleep(600);
+    }
+  }
+  document.getElementById('card-'+agentId).className='agent-card done';
+  addTimeline(agentId,'Completed: '+a.role,'done');
+}
+
+async function startProject(){
+  if(running)return;running=true;
+  msgCount=0;fileCount=0;lineCount=0;testCount=0;bugCount=0;files={};
+  ['m-files','m-lines','m-tests','m-bugs'].forEach(function(id){document.getElementById(id).textContent='0';});
+  document.getElementById('chatArea').innerHTML='';document.getElementById('timeline').innerHTML='';
+  document.getElementById('fileTabs').innerHTML='';document.getElementById('codeArea').innerHTML='<span style="color:#484f58">Generating code...</span>';
+  document.getElementById('stopBtn').style.display='';document.getElementById('teamStatus').textContent='Team: Working';
+  renderAgents();
+  for(var i=0;i<phases.length&&running;i++){await runPhase(i);await sleep(300);}
+  if(running){document.getElementById('progressBar').style.width='100%';document.getElementById('teamStatus').textContent='Team: Done';document.getElementById('statusMsg').textContent='Project complete!';addMsg('reviewer','All agents completed! The software is ready for deployment.');}
+  document.getElementById('stopBtn').style.display='none';running=false;
+}
+function stopProject(){running=false;document.getElementById('stopBtn').style.display='none';document.getElementById('teamStatus').textContent='Team: Stopped';document.getElementById('statusMsg').textContent='Stopped by user';}
+function newProject(){stopProject();document.getElementById('teamStatus').textContent='Team: Ready';document.getElementById('chatArea').innerHTML='<div style="color:#484f58;font-size:0.82rem">No messages yet...</div>';document.getElementById('timeline').innerHTML='';document.getElementById('progressBar').style.width='0%';document.getElementById('statusMsg').textContent='Ready to start';renderAgents();}
+renderAgents();
+</script>
+</body>
+</html>
